@@ -1,0 +1,18 @@
+{
+  "began": "2027-01-01T12:12:00.884Z",
+  "finished": "2027-01-01T12:12:24.421Z",
+  "platform": "linux",
+  "node": "v24.22.3",
+  "count": 480,
+  "heartbeatMs": 10,
+  "maxAgeUs": 30000,
+  "sha256": "5b6636246634d5b72c9c4b18957ca115660288269d7d8379af790ec44f11c926",
+  "sources": {
+    "scripts/propagation.ts": "8b530efea7b35db6068d5fd46da1570f96f87280243b23b27eeff975220cc344",
+    "scripts/status-authority.ts": "92d2cf7e09c2a08df653dc6e7431db810d416a42deb07f24dbb080f666c99b34",
+    "src/status.ts": "eb09a368b66a392739ff5bcc0758ad5fddfd90bf393538d86505fe056fa50265",
+    "src/protocol.ts": "19df75c489dd36c7f441b81ae967ec099c7d68f6559193e7374420411083d9ea",
+    "src/crypto.ts": "7f452b1746ba87ec17f691df7cbfc078d80034c2eb119891e3d4b333cd53deed",
+    "src/audit.ts": "3dfecad6052674bdc358e6cccf25dbc4dc2bf7598aaf25f02b8a2bec1c812a06"
+  }
+}

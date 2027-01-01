@@ -45,8 +45,8 @@ def anchor(path):
     print("Verified audit links, ECDSA signature and local receipt consistency", path)
 
 
-def samples(file):
-    with (base/(file+'.csv')).open() as f:
+def samples(file, folder):
+    with (folder/(file+'.csv')).open() as f:
         return list(csv.DictReader(f))
 
 
@@ -57,11 +57,11 @@ def compare(series, summary):
         assert values[math.ceil(len(values)*pct/100)-1] == summary['p'+str(pct)]
 
 
-def validate():
-    for path, sha in json.loads((base/'environment.json').read_text())['sources'].items():
+def validate_run(folder):
+    for path, sha in json.loads((folder/'environment.json').read_text())['sources'].items():
         assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha
-    data = json.loads((base/'summary.json').read_text())
-    t = samples('latency')
+    data = json.loads((folder/'summary.json').read_text())
+    t = samples('latency', folder)
     assert sorted(int(x['trial']) for x in t) == list(range(300))
     for k, values in data['times'].items():
         compare((x[k] for x in t), values)
@@ -69,13 +69,13 @@ def validate():
         assert all(float(r[k]) > 0 for k in data['times'])
         for col, parts in [('handshake', ['request', 'challenge', 'keys']), ('total', ['enrollment','handshake','exchange','audit'])]:
             assert math.isclose(float(r[col]), sum(float(r[k]) for k in parts))
-    load = samples('load')
+    load = samples('load', folder)
     assert sorted((int(r['pairs']), int(r['block'])) for r in load) == list(product([1,4,16,64],range(20)))
     for b in data['batches']:
         subset = [r for r in load if int(r['pairs']) == b['pairs']]
         compare([r['batch_ms'] for r in subset], b['batch'])
         compare([1000*b['pairs']/float(r['batch_ms']) for r in subset], b['rate'])
-    costs, rev = samples('overhead'), samples('revocation')
+    costs, rev = samples('overhead', folder), samples('revocation', folder)
     policies = ['snapshot','entry','release']
     assert len(rev) == 384 and len(costs) == 180
     assert {p['policy'] for p in data['policies']} == set(policies)
@@ -97,7 +97,17 @@ def validate():
         compare(values, p['cost'])
         compare([v-by_block['snapshot',i] for i,v in enumerate(values)], p['difference'])
     print("Verified source fingerprints, sample design, outcomes and all summary quantiles")
+    return data
+
+
+def validate():
+    initial = validate_run(base)
+    repeat = validate_run(base/'repeat')
+    for a,b in zip(initial['policies'], repeat['policies'], strict=True):
+        for key in ['policy','trials','queued','pending','perPhase']:
+            assert a[key] == b[key]
     anchor(base/'anchor.json')
+    return repeat
 
 
 if __name__ == '__main__':

@@ -163,11 +163,11 @@
           <details>
             <summary>Who developed the project?</summary>
             <p>
-              Karthik Vana, under the guidance of Anup Kumar Maurya, Goa
-              Institute of Management. The project began with a Python proof of
-              concept for SRIP 2026. This revision uses Web Crypto to run the
-              same protocol in a browser and in the benchmark lab. AI assistance
-              is disclosed in the manuscript.
+              Karthik Vana and Anup Kumar Maurya are the authors. Maurya guided
+              the project at the Goa Institute of Management. The project began
+              with a Python proof of concept for SRIP 2026. This revision uses
+              Web Crypto to run the same protocol in a browser and in the
+              benchmark lab. AI assistance is disclosed in the manuscript.
             </p>
           </details>
         </div>
@@ -210,6 +210,7 @@
               <option value="read">Read telemetry</option>
               <option value="write">Request a forbidden write</option>
               <option value="revoke">Revoke after encryption</option>
+              <option value="pending">Revoke during decryption</option>
             </select>
             <p id="scenario-note"></p>
             <label for="payload">Message</label
@@ -238,6 +239,22 @@
               <button class="textlink" id="export">
                 Download signed audit <i data-lucide="download"></i>
               </button>
+              <details id="review">
+                <summary>Verify a saved audit</summary>
+                <p id="local-note">
+                  Select this run’s downloaded JSON file before starting another
+                  exchange. This tab checks the signed rows against the key and
+                  final hash it retained. The file stays on this device.
+                </p>
+                <label for="saved">Signed audit file · 32 KiB maximum</label>
+                <input
+                  type="file"
+                  id="saved"
+                  accept=".json,application/json"
+                  aria-describedby="local-note"
+                />
+                <p id="verdict" role="status"></p>
+              </details>
             </div>
           </div>
         </div>
@@ -275,6 +292,84 @@
           </p>
         </details>
       </section>
+      <section class="wrap section" id="propagation">
+        <p class="kicker">Research findings · Delayed updates</p>
+        <h2>What if the station hears too late?</h2>
+        <p class="sub">
+          A station can keep using the last signed update or require one less
+          than 30 ms old. Choose an update delay to see who gets through and who
+          gets blocked.
+        </p>
+        <div class="chart">
+          <div class="choices">
+            <div
+              id="delays"
+              class="filters"
+              role="group"
+              aria-label="Minimum update delay"
+            >
+              <button aria-pressed="true">All delays</button>
+              <button aria-pressed="false">0 ms</button>
+              <button aria-pressed="false">20 ms</button>
+              <button aria-pressed="false">50 ms</button>
+              <button aria-pressed="false">Outage</button>
+            </div>
+            <select id="sample" aria-label="Experiment run">
+              <option>First run</option>
+              <option>Repeat run</option>
+            </select>
+          </div>
+          <div class="pair">
+            <div>
+              <h3>Revoked messages delivered</h3>
+              <div id="late"></div>
+            </div>
+            <div>
+              <h3>Valid messages withheld</h3>
+              <div id="withheld"></div>
+            </div>
+          </div>
+          <p id="tradeoff" role="status"></p>
+        </div>
+        <details id="sensitivity">
+          <summary>Explore other time limits</summary>
+          <p>
+            Replay the recorded decisions with a different limit. This
+            calculation uses both policies and all delays from the selected run,
+            with 240 messages per status. It holds the recorded times fixed.
+            Changing the slider runs no new sessions.
+          </p>
+          <label for="cutoff"
+            >Accept updates younger than
+            <strong id="limit">30 ms</strong></label
+          >
+          <input
+            type="range"
+            id="cutoff"
+            min="5"
+            max="80"
+            value="30"
+            step="5"
+          />
+          <div id="replayed" aria-live="polite"></div>
+        </details>
+        <details>
+          <summary>How we measured the delay</summary>
+          <p>
+            Both agents ran together. A separate process on the same computer
+            sent signed updates about every 10 ms. We delayed updates from their
+            recorded issue time, or stopped them after an initial valid grant.
+            The receiver checked the sender’s latest verified status just before
+            release. Even the 0 ms condition includes processing time.
+          </p>
+          <p>
+            Each run used 480 fresh sessions. For each policy and delay we
+            tested 30 revoked and 30 valid messages, with attempts scheduled 10,
+            40 or 70 ms after the decision. These timings illustrate a
+            trade-off. They are not estimates for a real network.
+          </p>
+        </details>
+      </section>
       <section id="performance" class="wrap section">
         <p class="kicker">Performance dashboard</p>
         <h2>Measured in the lab</h2>
@@ -294,14 +389,21 @@
         </div>
         <details>
           <summary>Download raw measurements</summary>
-          <div id="downloads"></div>
+          <a href="./BSAAP-data.zip" class="textlink" download
+            >Download all data <i data-lucide="download"></i
+          ></a>
+          <div id="downloads">
+            <div id="initial-data"><h3>First run</h3></div>
+            <div id="repeat-data"><h3>Repeat run</h3></div>
+            <div id="both-data"><h3>Both status runs</h3></div>
+          </div>
         </details>
       </section>
       <section id="paper" class="section wrap split">
         <div>
           <p class="kicker">Research paper</p>
           <h2>Read the study</h2>
-          <p>Unpublished manuscript · Karthik Vana</p>
+          <p>Unpublished manuscript · Karthik Vana and Anup Kumar Maurya</p>
         </div>
         <div>
           <h3>
@@ -310,10 +412,8 @@
           <div class="actions">
             <a class="btn primary" href="./BSAAP.pdf" download
               ><i data-lucide="download"></i>Download PDF</a
-            ><a
-              class="btn"
-              href="https://github.com/karthik-vana/GIM-SRIP-2026/blob/main/BSAAP_Paper.tex"
-              >LaTeX source <i data-lucide="arrow-up-right"></i
+            ><a class="btn" href="./BSAAP-LaTeX.zip" download
+              >LaTeX source <i data-lucide="download"></i
             ></a>
           </div>
         </div>

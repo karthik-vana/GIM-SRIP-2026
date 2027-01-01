@@ -1,0 +1,20 @@
+{
+  "start": "2027-01-01T12:06:28.219Z",
+  "finish": "2027-01-01T12:06:47.184Z",
+  "node": "v24.22.3",
+  "openssl": "3.5.9",
+  "platform": "linux",
+  "release": "6.18.64",
+  "arch": "x64",
+  "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "availableParallelism": 2,
+  "cpuQuota": "200000 100000",
+  "memoryLimit": "8589934592",
+  "workerPool": "default",
+  "sources": {
+    "src/protocol.ts": "19df75c489dd36c7f441b81ae967ec099c7d68f6559193e7374420411083d9ea",
+    "src/audit.ts": "3dfecad6052674bdc358e6cccf25dbc4dc2bf7598aaf25f02b8a2bec1c812a06",
+    "src/crypto.ts": "7f452b1746ba87ec17f691df7cbfc078d80034c2eb119891e3d4b333cd53deed",
+    "scripts/experiment.ts": "823b50bebb3f4060122864dee2674512cefc234b5c2b2eec59606fe45f487c63"
+  }
+}

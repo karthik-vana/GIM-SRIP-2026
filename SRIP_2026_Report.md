@@ -2,7 +2,7 @@
 
 ## Research question
 
-Can an agent with a valid session continue to deliver pending messages after a permission change? The proposal asked for identity, authority and trust before delegation. A signature can establish possession of a key under an issuer policy. It cannot establish whether an agent's decisions are trustworthy. This revision measures one enforceable property, the number of messages released after a locally visible revocation.
+Can an agent with a valid session continue to deliver pending messages after a permission change? The proposal asked for identity, authority and trust before delegation. A signature can establish possession of a key under an issuer policy. It cannot establish whether an agent's decisions are trustworthy. We measure how many messages the receiver delivers after revocation, first with immediate visibility and then with a delayed status feed. A valid-traffic control measures how many legitimate requests the receiver withholds.
 
 ## Source review
 
@@ -38,4 +38,10 @@ The [A2A specification](https://a2a-protocol.org/v1.0.0/specification/) leaves t
 
 The artifact puts the receiver's last authorization check under experimental control. It holds the cryptographic path constant and records queue length, visibility order, credential role and the fate of remaining messages. See [results](VERIFICATION.md) and [paper](public/BSAAP.pdf). A clinic, sensor operator or emergency dispatcher might benefit from preventing delayed requests. None participated in this study. Actual harm reduction, speed at scale and interoperability would require independent deployments and field evidence.
 
-The next experiment should separate operator time, time of visibility at each replica, plaintext release and external action. Vary replication lag and partitions, compare failure policies, and measure false denials separately from late deliveries. External witnesses could test checkpoint durability without putting participant data on a public ledger.
+## Delayed status and the cost of withholding
+
+The follow-up separates the operator event from local visibility. A child process signs active or revoked status. With delivery delayed by 0, 20 or 50 ms, or stopped after the first grant, a receiver can have a valid signature over obsolete state. [Gray and Cheriton](https://doi.org/10.1145/74850.74870) study leases in file cache consistency. [Zanzibar](https://www.usenix.org/conference/atc19/presentation/pang) relates authorization checks to prior updates. The BSAAP experiment imposes an age limit without delaying the operator's right to revoke or guaranteeing causal consistency.
+
+Both runs gave 60 late deliveries out of 120 for retained status and 30 out of 120 with a 30 ms expiry. Expiry also withheld 51 and 50 valid requests out of 120. The runs share the same host and timing grid. A 35 ms cutoff improved the valid-request count in an offline recalculation, with no change in late deliveries. The trial schedule left a gap in the observed ages. No field recommendation follows. See the [data dictionary](docs/DATA.md) for denominators and time origins.
+
+A practical extension would randomize the timing of arrival across separate hosts, measure clock uncertainty and observe downstream action and recovery. External witnesses could test checkpoint durability without putting participant data on a public ledger.

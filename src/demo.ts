@@ -1,7 +1,7 @@
 import { connect, setup, type Step } from "./protocol.ts";
 import { verifyProof } from "./audit.ts";
 import { requireThat } from "./crypto.ts";
-export type Example = "read" | "write" | "revoke";
+export type Example = "read" | "write" | "revoke" | "pending";
 export async function demonstrate(
   example: Example,
   message: string,
@@ -27,13 +27,24 @@ export async function demonstrate(
       const frame = await s.A.seal(message);
       ciphertext = frame.body;
       if (example === "revoke") await d.revoke(a.cert);
-      decoded = await s.B.open(frame);
+      // The receive suspends at its first decryption await. Revoke in
+      // the same turn, before the release check can run.
+      const reading = s.B.open(frame);
+      if (example === "pending") {
+        const [opened, revoked] = await Promise.allSettled([
+          reading,
+          d.revoke(a.cert),
+        ]);
+        if (revoked.status === "rejected") throw revoked.reason;
+        if (opened.status === "rejected") throw opened.reason;
+        decoded = opened.value;
+      } else decoded = await reading;
       requireThat(decoded === message, "Payload mismatch");
       outcome = "Delivered";
       step(5, ciphertext);
     } catch (e) {
       if (
-        example !== "revoke" ||
+        (example !== "revoke" && example !== "pending") ||
         !(e instanceof Error) ||
         e.message !== "Credential revoked"
       )

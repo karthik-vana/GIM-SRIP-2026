@@ -8,7 +8,9 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 from verify import validate
 
-validate()
+from check_propagation import validate_propagation
+repeat_data = validate()
+propagation = validate_propagation()
 os.environ["SOURCE_DATE_EPOCH"] = "0"
 data=json.loads(Path('public/evidence/summary.json').read_text())
 times,batches,policies = [data[k] for k in ['times','batches','policies']]
@@ -51,3 +53,61 @@ def table(rows):
 (out/'load.tex').write_text(table([[b['pairs'],b['batch']['p50'],b['batch']['p95'],b['rate']['p50']] for b in batches]))
 macros={k+pc:times[k][pc] for k in ['handshake','total'] for pc in ['p50','p95']}
 (out/'values.tex').write_text(''.join('\\newcommand{\\'+k.replace('p50','Median').replace('p95','Tail')+'}{'+f'{v:.3f}'+'}\n' for k,v in macros.items()))
+
+# Report the actual decisions separately from the fixed-trace sensitivity analysis.
+one, two = propagation
+def counts(group):
+    return [group[policy][kind] for kind in ('late','withheld') for policy in ('cached','bounded')]
+
+def paired_row(label, first, second):
+    return [label]+[f'{a} / {b}' for a,b in zip(counts(first),counts(second),strict=True)]
+
+rows = [paired_row(name,a,b) for name,a,b in zip(
+    ['0 ms','20 ms','50 ms','Outage'], one['conditions'],two['conditions'],strict=True)]
+(out/'delays.tex').write_text(table(rows) + '\\midrule\n' +
+    table([paired_row('All',one['total'],two['total'])]))
+fig,axes=plt.subplots(1,2,figsize=(5.5,2.45),layout='constrained', sharey=True)
+for ax,run,title in zip(axes, propagation,['A   First run','B   Repeat']):
+    x = [v['limit'] for v in run['replay']]
+    for field,color,marker,name in [('late',red,'o','Late delivery'),('withheld',blue,'s','Valid withheld')]:
+        ax.plot(x,[v[field] for v in run['replay']],label=name,color=color,marker=marker,
+                lw=1.1,ms=3.5,mfc='white')
+    ax.set(xlim=(1,84),ylim=(-6,248),xticks=[5,20,30,40,60,80],
+           yticks=range(0,241,60),xlabel='Maximum age (ms, exclusive)')
+    ax.axvline(30,color=ink,lw=.7,linestyle='--')
+    ax.grid(axis='y',alpha=.23)
+    ax.set_title(title,fontsize=9,loc='left',weight='bold')
+axes[0].legend(frameon=False,fontsize=7,loc='upper right',handlelength=1.4)
+axes[0].set_ylabel('Count out of 240')
+fig.savefig(out/'sensitivity.pdf')
+plt.close(fig)
+
+def timing(folder):
+    with (folder/'propagation.csv').open() as f:
+        delta=sorted(int(r['check_us'])-int(r['target_ms'])*1000 for r in csv.DictReader(f))
+    return [f'{delta[i]/1000:.3f}' for i in (239,455,479)]
+
+root=Path('public/evidence')
+numbers = dict(
+    repeatHandshake=f"{repeat_data['times']['handshake']['p50']:.3f}",
+    repeatTotal=f"{repeat_data['times']['total']['p50']:.3f}",
+    repeatPaired=f"{repeat_data['policies'][2]['difference']['p50']:.3f}",
+    firstPaired=f"{policies[2]['difference']['p50']:.3f}",
+)
+for run,folder,suffix in zip(propagation,[root,root/'repeat'],['First','Repeat']):
+    for key,value in zip(['cacheLate','boundLate','cacheHeld','boundHeld'], counts(run['total'])):
+        numbers[key+suffix]=value
+    for key,value in zip(['slipMedian','slipTail','slipMax'],timing(folder)):
+        numbers[key+suffix]=value
+    n = run['total']
+    difference = n['cached']['late'] - n['bounded']['late']
+    extra = n['bounded']['withheld'] - n['cached']['withheld']
+    if difference <= 0 or n['cached']['withheld']:
+        raise ValueError("Review the manuscript cost analysis before interpreting this sample")
+    numbers['break'+suffix] = f'{extra/difference:.2f}'
+    numbers['avoided'+suffix] = difference
+    for age,word in [(30,'Thirty'),(35,'Longer')]:
+        point=next(item for item in run['replay'] if item['limit']==age)
+        for key in ('late','withheld'):
+            numbers[key+word+suffix]=point[key]
+(out/'observations.tex').write_text(''.join(f'\\newcommand{{\\{k}}}{{{v}}}\n' for k,v in numbers.items()))

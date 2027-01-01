@@ -4,7 +4,7 @@
 \usepackage{mathptmx,microtype,amsmath,graphicx,booktabs,tikz,titlesec,caption}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage[left=46mm,right=42mm,top=37mm,bottom=66mm]{geometry}
-\usepackage[hidelinks,pdftitle={BSAAP and the Timing of Credential Revocation in Agent Communication},pdfauthor={Karthik Vana}]{hyperref}
+\usepackage[hidelinks,pdftitle={BSAAP and the Timing of Credential Revocation in Agent Communication},pdfauthor={Karthik Vana and Anup Kumar Maurya}]{hyperref}
 \definecolor{navy}{HTML}{192B39}\definecolor{sea}{HTML}{006B79}\definecolor{rust}{HTML}{B7401D}
 \captionsetup{font={normalsize,it},labelfont=it,justification=centering}
 \titleformat{\section}{\fontsize{12}{14}\selectfont\bfseries}{\thesection}{1em}{}
@@ -15,6 +15,8 @@
 \widowpenalty=10000 \clubpenalty=10000 \raggedbottom
 \urlstyle{same}
 \input{paper/values}
+\input{paper/observations}
+
 \makeatletter\let\tabledata\@@input\makeatother
 \newcommand{\refitem}[2]{\par\noindent\hangindent=1em [#1] #2\par\smallskip}
 \newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
@@ -24,11 +26,15 @@
 {\fontsize{14}{16}\selectfont\bfseries BSAAP and the Timing of Credential Revocation\\in Agent Communication\par}
 \vspace{20pt}
 Karthik Vana\\
-{\small (Goa Institute of Management, Sanquelim, Goa, India)}
+{\small (Goa Institute of Management, Sanquelim, Goa, India\\
+\href{mailto:the.karthikvana@gmail.com}{the.karthikvana@gmail.com})}\\[10pt]
+Anup Kumar Maurya\\
+{\small (Goa Institute of Management, Sanquelim, Goa, India\\
+\href{mailto:anup@gim.ac.in}{anup@gim.ac.in})}
 \end{center}
 \vspace{16pt}
 {\small\noindent\textbf{Abstract:}
-A message may be valid when sent and no longer authorized by the time an agent receives it. We examine where a receiver should check credential status when decryption is asynchronous. We rebuilt the Blockchain-Integrated Secure Agent-to-Agent Authentication Protocol (BSAAP) as a six-stage, single-process research instrument. We kept the authentication and encryption path fixed and moved the receiver's status check. In 384 controlled sessions, the handshake-only receiver delivered all 576 queued messages after revocation. Checking at receive entry prevented delivery when revocation preceded entry, but returned one message in each of 64 queues when revocation occurred during a pending operation. A synchronous check immediately before returning plaintext prevented delivery in all tested schedules. The median handshake took \handshakeMedian{} ms in 300 local trials. Wide timing dispersion limits cost comparisons. A separate experiment recorded a commitment to a signed audit checkpoint on a disposable Ethereum development chain. The delivery result depends on immediate local visibility of revocation and does not establish a distributed enforcement guarantee.\par
+An agent can lose permission between sending a request and its delivery. We ask when to check authorization and how old the information used for that check can be. We instrumented a six-stage implementation of the Blockchain-Integrated Secure Agent-to-Agent Authentication Protocol (BSAAP). In 384 sessions with immediate local revocation, checking at receive entry let one request through in each of 64 queues when decryption was pending. Rechecking just before returning plaintext stopped every tested queue. We then moved the status authority to a separate process on the same host. Across four update schedules in 480 sessions, the receiver that kept the last signed status delivered \cacheLateFirst{} of 120 revoked requests. Requiring a status less than 30\,ms old reduced this count to \boundLateFirst{} but withheld \boundHeldFirst{} of 120 valid requests. A repeat withheld \boundHeldRepeat{}. A local Ethereum checkpoint recorded an audit commitment separately from enforcement. These experiments distinguish where a decision occurs from how current its inputs are. Neither the timing grid nor the age limit represents a deployment recommendation.\par
 \smallskip\noindent\textbf{Key Words:} agent authentication, revocation, asynchronous authorization, audit logs\\
 \textbf{Category:} D.4.6, C.2.4, K.6.5\\
 \textbf{DOI:} Unassigned\par}
@@ -38,18 +44,20 @@ Consider a ground station that permits an orbiter to request telemetry. The requ
 
 The distinction matters for agents because an incoming message can initiate another action with no human review. A delayed request might trigger a query against a restricted data source even though the requester has lost permission. We study delivery of the request itself. Execution by a downstream tool would create a second decision boundary.
 
-We ask two questions. How many queued messages reach the receiving application when one credential is withdrawn at a specified point in the receive operation? What cost and variability accompany moving the decision within an otherwise unchanged local exchange? Our contribution is a reproducible experiment connecting a specific ordering of events to three observable delivery patterns. It includes a signed audit export and an independent reader. The cryptographic components and the idea of checking current authority have prior art.
+We vary two decisions separately. First, with a synchronous directory, we move a status check across the suspension point in the receiver and measure delivery and processing cost. Second, we hold the check at release and vary the age of the status it can see. We count both unauthorized delivery and denial of valid work. Publishing the event times lets a reader recompute the second decision with different age limits, without treating those calculations as additional trials. Our contribution is this controlled comparison and its reproducible implementation. The underlying cryptography and status mechanisms have prior art.
 
 \section{Related Work and Scope}
-The Agent2Agent specification delegates authorization decisions to the server and describes in-task authorization [A2A 1.0, Sections 7.5--7.6]. OAuth already offers revocation [Lodderstedt et al. 2013], introspection with explicit cache freshness trade-offs [Richer 2015] and proof of possession [Fett et al. 2023]. Recent work also specifies how to carry identity and authorization across domains [Schwenkschuster et al. 2026]. These mechanisms address different parts of a deployment. A receiver still has to decide when to act on the local state it observes. Comparing these local checks against a remote OAuth round trip would confound policy and transport.
+The Agent2Agent specification delegates authorization decisions to the server and describes in-task authorization [A2A Project 2026, Sections 7.5--7.6]. OAuth already offers revocation [Lodderstedt et al. 2013], introspection with explicit cache freshness trade-offs [Richer 2015] and proof of possession [Fett et al. 2023]. Recent work also specifies how to carry identity and authorization across domains [Schwenkschuster et al. 2026]. A receiver still has to decide when to act on the local state it observes. Comparing these local checks against a remote OAuth round trip would confound policy and transport.
 
-South et al. describe authenticated delegation from a user to an agent [South et al. 2025]. Agentic JWT associates delegated actions with user intent [Goswami 2025]. SUDP separates the ability to request a secret-backed operation from possession of a reusable secret [Yu et al. 2026]. In our fixture a trusted issuer assigns a single permission. The protocol neither recovers user intent from a prompt nor supports transitive delegation.
+A time limit on cached state has a long history in distributed systems [Gray and Cheriton 1989]. A lease can constrain when a writer may change state. Our authority can revoke immediately, even when a previous statement of validity is still young. Zanzibar instead uses consistency tokens to relate access checks to causally prior updates [Pang et al. 2019]. A timestamp alone does not tell the receiver that it has seen a particular revocation. This distinction motivates recording both the time of the operator's decision and the time of the local check.
 
-AgentDID addresses dynamic state at interaction time [Xu et al. 2026]. Binding Agent ID explores operator and code provenance [Lin et al. 2025]. Zhou examines changes to the available tools [Zhou 2026]. A valid holder signature in our experiment says nothing about the model, operator or tool implementation behind a key. Zero-trust work motivates repeated policy enforcement [Rose et al. 2020, Huang et al. 2025]. SAGA provides lifecycle oversight through a provider [Syros et al. 2026]. Our narrower experiment separates a check on entry from a check at the end of an asynchronous receive operation. This is a targeted comparison of engineering choices. The literature review is selective and cannot establish priority.
+South et al. describe authenticated delegation from a user to an agent [South et al. 2025]. Agentic JWT associates delegated actions with user intent [Goswami 2025]. SUDP separates the ability to request a secret-backed operation from possession of a reusable secret [Yu et al. 2026]. In our fixture a trusted issuer assigns a single permission. Recovering user intent and transitive delegation are outside its scope.
+
+AgentDID addresses dynamic state at interaction time [Xu et al. 2026]. Binding Agent ID explores operator and code provenance [Lin et al. 2025]. Zhou examines changes to the available tools [Zhou 2026]. A valid holder signature in our experiment says nothing about the model, operator or tool implementation behind a key. Zero-trust work motivates repeated policy enforcement [Rose et al. 2020, Huang et al. 2025]. SAGA provides lifecycle oversight through a provider [Syros et al. 2026]. Our narrower experiment separates a check on entry from a check at the end of an asynchronous receive operation. The literature review is selective and cannot establish priority.
 
 \section{System and Decision Boundary}
 \subsection{Trust Model}
-Two software agents share a trusted directory and a JavaScript event loop [Fig.~\ref{arch}]. The operator provisions identities and revokes credential serial numbers. The directory's signing key is the trust root within one run. Neither agent may choose its own permissions through a public endpoint. The fixture can present a mismatched identity, reuse a request, alter a frame or change the order of operations. The directory, clock, runtime, cryptographic implementation and local control flow are trusted. There is no protection against hostile code in the same realm, issuer compromise or a receiver that deliberately copies plaintext. No persistent service is exposed.
+Two software agents share a trusted directory and a JavaScript event loop [Fig.~\ref{arch}]. The operator provisions identities and revokes credential serial numbers. Each fresh directory controls enrollment. In the propagation experiment the receiver also trusts a separate status signer provisioned over local interprocess communication (IPC). Neither agent may choose its own permissions through a public endpoint. The fixture can present a mismatched identity, reuse a request, alter a frame or change the order of operations. The directory, clock, runtime, cryptographic implementation and local control flow are trusted. There is no protection against hostile code in the same realm, issuer compromise or a receiver that deliberately copies plaintext. No persistent service is exposed.
 
 \begin{figure}[ht]
 \centering
@@ -68,7 +76,7 @@ Two software agents share a trusted directory and a JavaScript event loop [Fig.~
 \draw[edge] (b.south) |- node[lbl,pos=.70]{6\quad Outcome} (j.east);
 \draw[edge,rust] (j.south)--node[lbl,right,pos=.64]{Optional checkpoint transaction} (c.north);
 \end{tikzpicture}
-\caption{Local trust boundary and the separate blockchain adapter. Only a commitment leaves the process in the anchoring experiment.}\label{arch}
+\caption{Base experiment with a local directory. The optional transaction carries only a commitment to a signed checkpoint.}\label{arch}
 \end{figure}
 
 \subsection{Six Stages}
@@ -80,7 +88,7 @@ Two software agents share a trusted directory and a JavaScript event loop [Fig.~
 
 \textit{4. Keys.} The peers independently perform ephemeral P-256 ECDH and use HKDF-SHA-256 [Krawczyk and Eronen 2010] with the SHA-256 digest of $T$ as salt. Different direction labels yield two AES-256-GCM keys. Each endpoint verifies an empty authenticated frame from the other using sequence zero. Freshness and status are checked again. Session lifetime is the shorter of 60 seconds and the remaining credential lifetimes. Session identity is the transcript digest. This flow models two peers under one orchestrator. A production transport should use an audited authenticated channel such as TLS 1.3 [Rescorla 2018].
 
-\textit{5. Communication.} Each direction has its own counter starting at one for data. The IV consists of 64 zero bits and the big-endian 32-bit counter. The sender reserves the counter before awaiting encryption and rejects overflow. Associated data includes the protocol version, session digest, direction and counter. The receiver requires the next counter, permits one pending open per direction and verifies a 128-bit tag. It checks session closure and expiry both before and after decryption. Only the timing of the receiver's directory check varies across treatments.
+\textit{5. Communication.} Each direction has its own counter starting at one for data. The IV consists of 64 zero bits and the big-endian 32-bit counter. The sender reserves the counter before awaiting encryption and rejects overflow. Associated data includes the protocol version, session digest, direction and counter. The receiver requires the next counter, permits one pending open per direction and verifies a 128-bit tag. It checks session closure and expiry both before and after decryption. In the first experiment only the timing of the receiver's directory check varies.
 
 \textit{6. Closure.} Both endpoints share a close flag. Closing discards channel key references and appends the session outcome. The journal hashes each indexed, timestamped event with its context, decision and previous digest. A separate ECDSA key signs the row count and final digest with a checkpoint label. This is a linear hash chain. Checking the signature with a key in the same download establishes internal consistency. Independent provenance and rollback detection require a previously trusted key and current checkpoint.
 
@@ -119,14 +127,30 @@ We used Node.js 24.22.3 with OpenSSL 3.5.9 on Linux x86-64, an Intel Xeon Platin
 
 To measure concurrent work, we started independent full sessions together in one event loop. Each uses a fresh directory. We discarded one batch of each size and rotated the order of four sizes over 20 blocks. Throughput is completed sessions divided by batch duration. This workload measures local scheduler and cryptographic contention. It has no shared registry bottleneck.
 
-To compare receive costs we pre-encrypted 32 valid messages per policy and timed sequential open and equality checks. We rotated policy order, discarded six blocks and retained 60 complete blocks. For each block we subtracted the handshake-only mean per message from the other means. All quantiles use the sorted observation at one-based rank $\lceil pn\rceil$. We report observed spread without inferring independent, identically distributed samples.
+To compare receive costs we pre-encrypted 32 valid messages per policy and timed sequential open and equality checks. We rotated policy order, discarded six blocks and retained 60 complete blocks. For each block we subtracted the handshake-only mean per message from the other means. We repeated the local experiments from a clean checkout on the same host. All quantiles use the sorted observation at one-based rank $\lceil pn\rceil$. We report observed spread without inferring independent, identically distributed samples.
+
+\subsection{Delayed Status Updates}
+We then fixed the check at release. The peers and local directory remained in one process. A child process holding its own signing key supplied the sender's status. Each trial began with fresh credentials, a new session, one encrypted 256-byte request and a verified active status at version zero. The controller instructed the authority to revoke the sender or leave it active at time $t_0$. A separate timing notification scheduled the receive operation. The receiver based its decision solely on verified status and the ordinary session checks.
+
+Each update signs a purpose label, session digest, sender serial, version, issue time and revocation flag. The receiver pins the public key at process startup. It rejects future timestamps and wrong bindings, ignores old versions and never restores a revoked serial. After the decision, the authority issues one update immediately and schedules another every 10\,ms. We imposed a minimum age of 0, 20 or 50\,ms before forwarding each update, including signing time. In a fourth condition the authority sent no further updates. Verification and IPC add variable delay. Both processes read the same host's monotonic clock in microseconds.
+
+Let $s$ be the issue time of the newest verified status available at the release check $t$, and let $r$ indicate revocation in that status. Conditional on other checks passing, our receiver releases a message under age limit $L$ if
+\[
+  \text{status exists}\quad\land\quad \neg r \quad\land\quad 0\le t-s<L.
+\]
+We compared retaining the last status ($L=\infty$) with $L=30$\,ms. Three nominal update intervals span the latter window. The choice puts the 20\,ms treatment near expiry when a refresh takes another interval. Receipt time cannot restart the window. A late delivery means the authority revoked at $t_0$ and the receiver returned plaintext. A false denial means the authority kept the sender active and the receiver withheld plaintext.
+
+For each policy, authority state and delay we targeted a receive call 10, 40 or 70\,ms after $t_0$. Ten trials per combination gave $2\times2\times4\times3\times10=480$ fresh sessions per run. We used the same fixed shuffle in two runs and fresh random keys. We recorded actual check times, the first verified update time when available, and the version, issue time and application time of the status used. Each session ended with verification of its signed journal. The journal attests to a local outcome. The controller supplies the ground truth for evaluation.
+
+\subsection{Exploratory Recalculation}
+After inspecting the two runs, we varied $L$ from 5 to 80\,ms in 5\,ms steps. For each run we pooled both policy arms, held each observed snapshot and decision time fixed and reapplied the inequality above. The calculation uses 240 active and 240 revoked requests per limit. It cannot model changes to load, retries or scheduling that a different policy might cause. A second implementation in Python checks all decisions and recomputes each count from sorted ages.
 
 \subsection{Data and AI Assistance}
-All agents and payloads were synthetic. No human participants, animal subjects or personal message data were used. OpenAI Codex (GPT-6) assisted with literature review, design, code, test execution, data analysis, figure generation and drafting. The figures derive from the implementation and local measurements. Responsibility for verification and submission rests with the human author. The repository contains the scripts, CSV files, environment metadata and source fingerprints at \url{https://github.com/karthik-vana/GIM-SRIP-2026}.
+All agents and payloads were synthetic. No human participants, animal subjects or personal message data were used. OpenAI Codex (GPT-6) assisted with literature review, design, code, test execution, data analysis, figure generation and drafting. The figures derive from the implementation and local measurements. Responsibility for verification and submission rests with the human authors. Scripts, CSV files, environment metadata and source fingerprints are available at \url{https://github.com/karthik-vana/GIM-SRIP-2026}.
 
 \section{Results}
 \subsection{Messages Delivered After Revocation}
-The handshake-only receiver returned all queued messages in both schedules. The entry receiver stopped every queue when revocation preceded the receive call. Under the pending schedule it delivered exactly the first message of every queue. The release receiver returned no messages in either schedule [Tab.~\ref{policy}, Fig.~\ref{rev}]. In a queue of length eight a release denial means one denial and seven unattempted messages. Treating all eight as independently tested rejections would overstate the evidence.
+The handshake-only receiver returned all queued messages in both schedules. The entry receiver stopped every queue when revocation preceded the receive call. Under the pending schedule it delivered exactly the first message of every queue. The release receiver returned no messages in either schedule [Tab.~\ref{policy}, Fig.~\ref{rev}]. In a queue of length eight, a release denial means one denial and seven unattempted messages. Treating all eight as independently tested rejections would overstate the evidence.
 
 \begin{table}[ht]
 \centering\small
@@ -173,28 +197,64 @@ Pairs&Median (ms)&P95 (ms)&Median sessions/s\\\midrule
 
 Median throughput peaked at 16 pairs among the tested levels [Fig.~\ref{load}]. At 64 pairs the spread was substantial [Tab.~\ref{batch}]. With only 20 batches the 95th percentile is the second-largest observation. Host contention and event-loop scheduling were uncontrolled. The data do not identify saturation capacity or predict multi-host behavior.
 
-\section{Discussion and Limits}
-A change of placement removed one observable stale delivery per pending queue. This is a potential benefit when an agent receives a sensitive instruction, for example a request to retrieve a clinical record. The experiment measures the transfer of a synthetic request. It cannot quantify patient benefit or establish safety in a clinical workflow. No message already returned can be recalled. The implementation does transiently decrypt a revoked frame in trusted memory. Where decryption itself is prohibited, a release check alone is inadequate.
+The clean repeat reproduced all 384 queue outcomes. Median handshake time changed from \handshakeMedian{} to \repeatHandshake{}\,ms and median session time from \totalMedian{} to \repeatTotal{}\,ms. The median paired difference for release checking changed sign, from $+\firstPaired$ to $\repeatPaired$ microseconds per message. Throughput also varied. The repeat reached its highest median at 64 pairs, only slightly above the rate at 16. The relative ordering of these two loads was unstable.
 
-A remote policy source introduces propagation delay. A practical next experiment would vary the lag between the operator's action and the receiver's view, distinguish these two clocks and test an unavailable directory. A service should also recheck authority at the downstream transaction boundary. A signed log can help an auditor reconstruct the local decision, but cannot establish that a dishonest component recorded every event. Linking credentials and sessions persistently can also expose patterns of activity.
+\subsection{When the Receiver Has Stale Information}
+The final check occurred a median of \slipMedianFirst{}\,ms after the target in the first run and \slipMedianRepeat{}\,ms in the repeat. The respective 95th percentiles were \slipTailFirst{} and \slipTailRepeat{}\,ms. The largest overshoots were \slipMaxFirst{} and \slipMaxRepeat{}\,ms, respectively.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+&\multicolumn{2}{c}{Revoked, delivered}&\multicolumn{2}{c}{Valid, withheld}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Minimum delay & Cached & $L=30$\,ms & Cached & $L=30$\,ms\\\midrule
+\tabledata{paper/delays.tex}
+\bottomrule\end{tabular}
+\caption{Observed counts in the first run / repeat. Each delay has 30 attempts per state, policy and run. Each total has 120. Outage starts after the initial grant.}\label{delays}
+\end{table}
+
+Without added delay, both policies made the intended decision in every observed trial [Tab.~\ref{delays}]. At 20\,ms both returned ten revoked requests per run. The shorter window offered no reduction in those deliveries and withheld eleven valid messages in the first run and ten in the second. At 50\,ms an active refresh was already too old when it arrived. The earlier grant still permitted the 10\,ms attempts, including those from revoked senders. During an outage, retaining the last update allowed all 30 revoked messages through. The shorter window still allowed ten.
+
+The aggregate difference therefore depends on the mix of delays. Across the four equally weighted conditions the age limit reduced late deliveries from \cacheLateFirst{} to \boundLateFirst{} in the first run and from \cacheLateRepeat{} to \boundLateRepeat{} in the repeat. The number of valid requests withheld rose from \cacheHeldFirst{} to \boundHeldFirst{} and from \cacheHeldRepeat{} to \boundHeldRepeat{}, respectively. The preferred policy depends on the relative consequences of these errors.
+
+\subsection{Sensitivity to the Age Limit}
+\begin{figure}[ht]
+\centering\includegraphics[width=\linewidth]{paper/sensitivity.pdf}
+\caption{Exploratory recalculation using the same 480 recorded decisions at every age limit. Lines connect sampled limits. The dashed line marks 30\,ms.}\label{sensitivity}
+\end{figure}
+
+In the pooled traces, increasing the limit from 30 to 35\,ms left late deliveries unchanged at \lateThirtyFirst{} of 240 in the first run and \lateThirtyRepeat{} of 240 in the second [Fig.~\ref{sensitivity}]. The count of withheld valid requests fell from \withheldThirtyFirst{} to \withheldLongerFirst{} and from \withheldThirtyRepeat{} to \withheldLongerRepeat{}, respectively. The apparent gain reflects where we sampled. No revoked request with a locally active status had an observed age in that five-millisecond band. A workload with attempts inside the band could incur more late deliveries. These pooled counts have twice the denominator of an observed policy arm.
+
+\section{Discussion and Limits}
+The experiment separates two limits on authorization. First, a check after the last suspension point can catch changes during decryption. Second, even a correctly placed check is constrained by its information. Suppose the authority never signs an active update after revocation and both clocks agree. An obsolete grant was issued at $s\leq t_0$. For that grant to pass a finite age limit, $t-t_0\leq t-s<L$. This bounds the time of a stale \emph{check} relative to the decision. It gives no bound on downstream execution, and the shared clock assumption would need revisiting across hosts.
+
+The observed trade-off can be expressed without assigning a monetary value to harm. Suppose each late delivery costs $C_d$ and each withheld valid request costs $C_w>0$, with additive costs and exactly the experimental traffic mix. In the first run the age limit would reduce total cost only if $C_d/C_w>\boundHeldFirst/\avoidedFirst=\breakFirst$. The repeat gives a threshold of $\boundHeldRepeat/\avoidedRepeat\approx\breakRepeat$. These thresholds describe the chosen grid. At 20\,ms alone the two policies delivered equally many revoked messages, so no positive cost for withholding can favor the shorter window on those observations.
+
+With a synchronous directory, changing the placement removed one stale delivery per pending queue. This is a potential benefit when an agent receives a sensitive instruction, for example a request to retrieve a clinical record. The experiment measures the transfer of a synthetic request. It cannot quantify patient benefit or establish safety in a clinical workflow. No message already returned can be recalled. The implementation does transiently decrypt a revoked frame in trusted memory. Where decryption itself is prohibited, a release check alone is inadequate.
+
+A receiver that sees only an unexpired grant cannot distinguish two cases before the next update arrives. The operator may have revoked that grant, or the authority may simply be slow to report that it remains valid. Withholding a request protects against the first error and can create the second. In an emergency dispatch service, denying a valid instruction may itself be dangerous. A service designer would need a measured delay distribution, the cost of both decisions and a way to escalate uncertain cases.
+
+We deliberately sampled a small grid on one machine. The shared clock removes skew, and IPC does not reproduce a wide-area network. The data contain no long outages, recovery traffic or correlated retries. A next test would randomize arrival phases on separate hosts, measure clock uncertainty and observe the point where a downstream service commits an action. That service must recheck authority at its own transaction boundary. A signed log cannot establish that a dishonest component recorded every event. Persistently linking credentials and sessions can also expose patterns of activity.
 
 Local regression tests cover wrong signing keys, invalid claims, freshness, duplicate requests, changed frames, sequence ordering, revocation and closure. They establish behavior for the exercised cases. They provide no formal proof, independent security audit, secret erasure guarantee or restart-safe global replay defense. The hand-built exchange has no wire standard, hardware protection, durable trust root or role for a real language model. Operational use would require independent endpoints, authenticated enrollment, persisted and synchronized policy state, key lifecycle controls and external review.
 
 \section{Conclusion}
-Checking credential status before decryption and checking immediately before returning plaintext led to different outcomes under a controlled revocation. The result depends on when the directory change becomes visible to the receiver. A useful evaluation of agent authorization should specify the last check, the exact event counted as delivery and the fate of the remainder of each queue.
+With immediate status visibility, moving the check past decryption stopped the first message that an entry check allowed through. With delayed updates, even this final check sometimes used an obsolete grant. The age limit reduced late deliveries at the cost of blocking valid traffic. Evaluations of agent authorization should report the last decision point, the age of its inputs and the consequences of both kinds of error.
 
-\subsection*{Acknowledgements}
-{\small The author thanks Anup Kumar Maurya for research guidance during the SRIP 2026 project at the Goa Institute of Management.\par}
+\subsection*{Author Information and Declarations}
+{\small Karthik Vana conducted this project under the research guidance of Anup Kumar Maurya during SRIP 2026 at the Goa Institute of Management. Karthik Vana is the corresponding author. The authors received no research funding or stipend for this work and declare no conflicts of interest.\par}
 
 \section*{References}
 \small
-\refitem{A2A 1.0}{A2A Project, \href{https://a2a-protocol.org/v1.0.0/specification/}{Agent2Agent Protocol Specification, version 1.0.0}, Sections 7 and 13.}
+\refitem{A2A Project 2026}{A2A Project, \href{https://a2a-protocol.org/v1.0.0/specification/}{Agent2Agent Protocol Specification, version 1.0.0}, Sections 7 and 13.}
 \refitem{Fett et al. 2023}{Fett, D., Campbell, B., Bradley, J., Lodderstedt, T., Jones, M., Waite, D., OAuth 2.0 Demonstrating Proof of Possession (DPoP), \rfc{9449}.}
 \refitem{Goswami 2025}{Goswami, A., Agentic JWT: A Secure Delegation Protocol for Autonomous AI Agents, \arx{2509.13597}.}
+\refitem{Gray and Cheriton 1989}{Gray, C., Cheriton, D., Leases: An Efficient Fault-Tolerant Mechanism for Distributed File Cache Consistency, ACM SOSP, pp. 202--210, \href{https://doi.org/10.1145/74850.74870}{doi:10.1145/74850.74870}.}
 \refitem{Huang et al. 2025}{Huang, K., et al., A Novel Zero-Trust Identity Framework for Agentic AI: Decentralized Authentication and Fine-Grained Access Control, \arx{2505.19301}.}
 \refitem{Krawczyk and Eronen 2010}{Krawczyk, H., Eronen, P., HMAC-based Extract-and-Expand Key Derivation Function (HKDF), \rfc{5869}.}
 \refitem{Lin et al. 2025}{Lin, Z., et al., Binding Agent ID: Unleashing the Power of AI Agents with Accountability and Credibility, \arx{2512.17538}.}
 \refitem{Lodderstedt et al. 2013}{Lodderstedt, T., Dronia, S., Scurtescu, M., OAuth 2.0 Token Revocation, \rfc{7009}.}
+\refitem{Pang et al. 2019}{Pang, R., et al., \href{https://www.usenix.org/conference/atc19/presentation/pang}{Zanzibar: Google's Consistent, Global Authorization System}, USENIX Annual Technical Conference, pp. 33--46.}
 \refitem{Rescorla 2018}{Rescorla, E., The Transport Layer Security (TLS) Protocol Version 1.3, \rfc{8446}.}
 \refitem{Richer 2015}{Richer, J., OAuth 2.0 Token Introspection, \rfc{7662}, Section 4.}
 \refitem{Rose et al. 2020}{Rose, S., Borchert, O., Mitchell, S., Connelly, S., Zero Trust Architecture, \href{https://doi.org/10.6028/NIST.SP.800-207}{NIST SP 800-207}.}

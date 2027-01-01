@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { demonstrate } from "../src/demo.ts";
 import { verifyProof } from "../src/audit.ts";
+import { minedReceipt } from "./receipt.ts";
 import { digest } from "../src/crypto.ts";
 
 const proof = process.argv[2]
@@ -59,10 +60,13 @@ try {
   assert.equal(await call("eth_chainId"), "0x7a69");
   const [from] = await call("eth_accounts");
   const hash = await call("eth_sendTransaction", { from, to: from, data });
-  const receipt = await call("eth_getTransactionReceipt", hash);
-  assert.equal(receipt.status, "0x1");
+  const receipt = await minedReceipt(hash, () =>
+    call("eth_getTransactionReceipt", hash),
+  );
   const block = await call("eth_getBlockByHash", receipt.blockHash, true);
   const tx = block.transactions.find((t: { hash: string }) => t.hash === hash);
+  assert.equal(block.hash, receipt.blockHash);
+  assert.ok(tx, "Committed transaction missing from block");
   assert.equal(tx.input, data);
   assert.equal(tx.from, from);
   const result = {

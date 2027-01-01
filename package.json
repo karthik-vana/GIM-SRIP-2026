@@ -11,9 +11,10 @@
     "test": "node --test tests/*.test.ts",
     "build": "tsc && vite build --base ./",
     "bench": "node scripts/experiment.ts",
-    "evidence": "node scripts/report.ts",
+    "evidence": "node scripts/report.ts && node scripts/propagation-report.ts",
     "e2e": "playwright test",
-    "anchor": "node scripts/anchor.ts"
+    "anchor": "node scripts/anchor.ts",
+    "propagation": "node scripts/propagation.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.3",

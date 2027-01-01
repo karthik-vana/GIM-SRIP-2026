@@ -150,6 +150,7 @@ for (const [scenario, expected] of [
   ["read", "Delivered"],
   ["write", "Capability denied"],
   ["revoke", "Credential revoked"],
+  ["pending", "Credential revoked"],
 ] as const) {
   test("example " + scenario, async () => {
     const { outcome, proof, decoded } = await demonstrate(

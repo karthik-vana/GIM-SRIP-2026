@@ -1,0 +1,334 @@
+[
+  {
+    "replay": [
+      {
+        "limit": 5,
+        "attempts": 240,
+        "late": 0,
+        "withheld": 223
+      },
+      {
+        "limit": 10,
+        "attempts": 240,
+        "late": 0,
+        "withheld": 201
+      },
+      {
+        "limit": 15,
+        "attempts": 240,
+        "late": 58,
+        "withheld": 120
+      },
+      {
+        "limit": 20,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 120
+      },
+      {
+        "limit": 25,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 111
+      },
+      {
+        "limit": 30,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 98
+      },
+      {
+        "limit": 35,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 80
+      },
+      {
+        "limit": 40,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 80
+      },
+      {
+        "limit": 45,
+        "attempts": 240,
+        "late": 99,
+        "withheld": 41
+      },
+      {
+        "limit": 50,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 40
+      },
+      {
+        "limit": 55,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 31
+      },
+      {
+        "limit": 60,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 30
+      },
+      {
+        "limit": 65,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 20
+      },
+      {
+        "limit": 70,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 20
+      },
+      {
+        "limit": 75,
+        "attempts": 240,
+        "late": 120,
+        "withheld": 1
+      },
+      {
+        "limit": 80,
+        "attempts": 240,
+        "late": 120,
+        "withheld": 0
+      }
+    ],
+    "total": {
+      "cached": {
+        "attempts": 120,
+        "late": 60,
+        "withheld": 0
+      },
+      "bounded": {
+        "attempts": 120,
+        "late": 30,
+        "withheld": 51
+      }
+    },
+    "conditions": [
+      {
+        "lag": 0,
+        "cached": {
+          "attempts": 30,
+          "late": 0,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 0,
+          "withheld": 0
+        }
+      },
+      {
+        "lag": 20,
+        "cached": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 11
+        }
+      },
+      {
+        "lag": 50,
+        "cached": {
+          "attempts": 30,
+          "late": 20,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 20
+        }
+      },
+      {
+        "lag": -1,
+        "cached": {
+          "attempts": 30,
+          "late": 30,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 20
+        }
+      }
+    ]
+  },
+  {
+    "replay": [
+      {
+        "limit": 5,
+        "attempts": 240,
+        "late": 0,
+        "withheld": 221
+      },
+      {
+        "limit": 10,
+        "attempts": 240,
+        "late": 0,
+        "withheld": 204
+      },
+      {
+        "limit": 15,
+        "attempts": 240,
+        "late": 59,
+        "withheld": 122
+      },
+      {
+        "limit": 20,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 121
+      },
+      {
+        "limit": 25,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 114
+      },
+      {
+        "limit": 30,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 102
+      },
+      {
+        "limit": 35,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 80
+      },
+      {
+        "limit": 40,
+        "attempts": 240,
+        "late": 60,
+        "withheld": 80
+      },
+      {
+        "limit": 45,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 40
+      },
+      {
+        "limit": 50,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 40
+      },
+      {
+        "limit": 55,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 37
+      },
+      {
+        "limit": 60,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 32
+      },
+      {
+        "limit": 65,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 20
+      },
+      {
+        "limit": 70,
+        "attempts": 240,
+        "late": 100,
+        "withheld": 20
+      },
+      {
+        "limit": 75,
+        "attempts": 240,
+        "late": 118,
+        "withheld": 0
+      },
+      {
+        "limit": 80,
+        "attempts": 240,
+        "late": 120,
+        "withheld": 0
+      }
+    ],
+    "total": {
+      "cached": {
+        "attempts": 120,
+        "late": 60,
+        "withheld": 0
+      },
+      "bounded": {
+        "attempts": 120,
+        "late": 30,
+        "withheld": 50
+      }
+    },
+    "conditions": [
+      {
+        "lag": 0,
+        "cached": {
+          "attempts": 30,
+          "late": 0,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 0,
+          "withheld": 0
+        }
+      },
+      {
+        "lag": 20,
+        "cached": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 10
+        }
+      },
+      {
+        "lag": 50,
+        "cached": {
+          "attempts": 30,
+          "late": 20,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 20
+        }
+      },
+      {
+        "lag": -1,
+        "cached": {
+          "attempts": 30,
+          "late": 30,
+          "withheld": 0
+        },
+        "bounded": {
+          "attempts": 30,
+          "late": 10,
+          "withheld": 20
+        }
+      }
+    ]
+  }
+]

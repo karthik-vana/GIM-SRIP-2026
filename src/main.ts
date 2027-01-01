@@ -22,8 +22,10 @@ import {
   ChevronRight,
   Fingerprint,
 } from "lucide";
+import { verifyProof } from "./audit.ts";
 import { sky } from "./space.ts";
 import { demonstrate, type Example } from "./demo.ts";
+import propagation from "../public/evidence/propagation-summary.json";
 import summary from "../public/evidence/summary.json";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
@@ -147,11 +149,22 @@ document.addEventListener("keydown", (e) => {
 const scenario = $<HTMLSelectElement>("#scenario"),
   payload = $<HTMLInputElement>("#payload"),
   run = $<HTMLButtonElement>("#run");
+const saved = $<HTMLInputElement>("#saved");
+const verdict = $("#verdict");
+let verificationId = 0;
 function reset() {
+  verificationId++;
+  saved.value = "";
+  saved.onchange = null;
+  verdict.textContent = "";
+  $("#export").onclick = null;
+  $<HTMLDetailsElement>("#review").open = false;
+  $("#inspect").replaceChildren();
   $("#scenario-note").textContent = [
     "The orbiter can read telemetry. Check the message delivered to the station.",
     "The credential permits reading only. The station should deny a write request.",
-    "The directory revokes the orbiter after it sends the message. The station should withhold it.",
+    "The directory revokes the orbiter before the station opens the message. The station should withhold it.",
+    "The station starts decryption while permission is valid. The directory revokes access before the station can return the message.",
   ][scenario.selectedIndex];
   payload.disabled = scenario.value === "write";
   $("#receipt").hidden = true;
@@ -208,11 +221,44 @@ $("#console").onsubmit = async (event) => {
       ["Session ID", result.sid || "No session"],
       ["Ciphertext and tag", result.ciphertext || "No ciphertext"],
       ["Delivered message", result.decoded || "Withheld"],
+      ["Audit signing key", result.proof.publicKey],
       ["Audit head", result.proof.head],
       ["From request to audit (browser)", result.elapsed.toFixed(2) + " ms"],
     ]) {
       $("#inspect").append(el("small", name), el("code", value));
     }
+    const { publicKey, head } = result.proof;
+    saved.onchange = async () => {
+      const ticket = ++verificationId;
+      const file = saved.files?.[0];
+      verdict.className = "";
+      verdict.textContent = "";
+      if (!file) return;
+      if (file.size > 32768) {
+        verdict.textContent = "Choose a file of 32 KiB or less.";
+        verdict.className = "denied";
+        return;
+      }
+      verdict.textContent = "Verifying…";
+      try {
+        const proof = JSON.parse(await file.text());
+        if (
+          !Array.isArray(proof?.rows) ||
+          proof.rows.length !== result.proof.rows.length
+        )
+          throw new Error("Wrong journal length");
+        await verifyProof(proof, publicKey, head);
+        if (ticket !== verificationId) return;
+        verdict.textContent =
+          "Verified. The signed journal matches this exchange.";
+        verdict.className = "done";
+      } catch {
+        if (ticket !== verificationId) return;
+        verdict.textContent =
+          "Could not verify this journal against the current exchange.";
+        verdict.className = "denied";
+      }
+    };
     $("#export").onclick = () => {
       const blob = new Blob([JSON.stringify(result.proof, null, 2)], {
         type: "application/json",
@@ -292,6 +338,70 @@ filters(
   },
   1,
 );
+const sample = $<HTMLSelectElement>("#sample");
+const cutoff = $<HTMLInputElement>("#cutoff");
+function replay() {
+  const point = propagation[sample.selectedIndex].replay.find(
+    (p) => p.limit === cutoff.valueAsNumber,
+  )!;
+  $("#limit").textContent = point.limit + " ms";
+  cutoff.setAttribute("aria-valuetext", point.limit + " milliseconds");
+  const panel = $("#replayed");
+  panel.replaceChildren();
+  bar(
+    panel,
+    "Late deliveries",
+    point.late + " / " + point.attempts,
+    point.late / point.attempts,
+  );
+  bar(
+    panel,
+    "Valid but withheld",
+    point.withheld + " / " + point.attempts,
+    point.withheld / point.attempts,
+  );
+}
+cutoff.oninput = replay;
+let delayIndex = 0;
+function showPropagation() {
+  replay();
+  const experiment = propagation[sample.selectedIndex];
+  const group =
+    delayIndex === 0 ? experiment.total : experiment.conditions[delayIndex - 1];
+  const { cached, bounded } = group;
+  for (const kind of ["late", "withheld"] as const) {
+    const panel = $("#" + kind);
+    panel.replaceChildren();
+    for (const [policy, label] of [
+      [cached, "Last update"],
+      [bounded, "Under 30 ms"],
+    ] as const) {
+      bar(
+        panel,
+        label,
+        policy[kind] + " / " + policy.attempts,
+        policy[kind] / policy.attempts,
+      );
+    }
+  }
+  const prevented = cached.late - bounded.late;
+  const blocked = bounded.withheld - cached.withheld;
+  const diff = (n: number) =>
+    n === 0 ? "no change in" : Math.abs(n) + (n > 0 ? " fewer" : " more");
+  $("#tradeoff").textContent =
+    "With a 30 ms limit, we observed " +
+    diff(prevented) +
+    " deliveries after revocation and " +
+    diff(-blocked) +
+    " valid messages withheld. Each comparison uses " +
+    cached.attempts +
+    " messages per policy and status.";
+}
+sample.onchange = showPropagation;
+filters("#delays", (i) => {
+  delayIndex = i;
+  showPropagation();
+});
 for (const [name, measure] of [
   ["Median handshake", times.handshake.p50],
   ["95th percentile handshake", times.handshake.p95],
@@ -337,12 +447,28 @@ for (const file of [
   "overhead.csv",
   "environment.json",
   "summary.json",
+  "propagation.csv",
+  "propagation-run.json",
+  "repeat/propagation.csv",
+  "repeat/propagation-run.json",
+  "propagation-summary.json",
+  "repeat/latency.csv",
+  "repeat/load.csv",
+  "repeat/overhead.csv",
+  "repeat/revocation.csv",
+  "repeat/summary.json",
+  "repeat/environment.json",
 ]) {
   const a = document.createElement("a");
   a.href = "./evidence/" + file;
   a.textContent = file;
-  a.download = file;
-  $("#downloads").append(a);
+  a.download = file.replace("/", "-");
+  const group = file.startsWith("repeat/")
+    ? "#repeat-data"
+    : file === "propagation-summary.json"
+      ? "#both-data"
+      : "#initial-data";
+  $(group).append(a);
 }
 createIcons({
   icons: {
