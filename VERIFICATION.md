@@ -17,6 +17,10 @@ Checked 1 January 2027 UTC. The [environment record](public/evidence/environment
 | Evidence alignment | Python independently checked source hashes, all summary quantiles, factorial coverage, decision counts and row-level span identities. The figure builder derives vector graphics and tables from the checked inputs. |
 | Manuscript | Nine pages rendered and inspected. No unresolved references or overfull boxes in the final build. References checked against original RFCs, W3C, A2A, NIST, NDSS and arXiv records. |
 
+## Production verification
+
+[The public site](https://bsaap-gim.vercel.app/) runs on the Vercel Hobby plan. Its Git integration automatically rebuilt main after the CI commit. A local comparison of 18 deployed files against the production build found exact byte matches, including the manuscript, evidence, JavaScript and fonts. Frame restrictions and content-type protection were present. Three additional Chromium tests passed against the public origin, including signed export verification and a byte comparison of the PDF downloaded through the interface. GitHub Actions independently [passed the project checks](https://github.com/karthik-vana/GIM-SRIP-2026/actions/runs/53135768856). [Current workflow history](https://github.com/karthik-vana/GIM-SRIP-2026/actions/workflows/check.yml) tracks later commits.
+
 ## Measurement register
 
 | Workload | Recorded sample | Main observation |

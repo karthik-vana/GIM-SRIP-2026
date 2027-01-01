@@ -35,7 +35,6 @@ test("navigation, controlled motion, keyboard and layout", async ({ page }) => {
 });
 test("all live scenarios, signed export, PDF and evidence", async ({
   page,
-  request,
 }) => {
   await page.goto("./");
   await page.locator("#try").click();
@@ -57,9 +56,14 @@ test("all live scenarios, signed export, PDF and evidence", async ({
     expect(await verifyProof(proof, proof.publicKey, proof.head)).toBe(true);
     expect(proof.rows.at(-1)[4]).toBe(outcome);
   }
-  const paper = await request.get("./BSAAP.pdf");
-  expect((await paper.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  const summary = await (await request.get("./evidence/summary.json")).json();
+  const paperDownload = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download PDF" }).click();
+  const paper = readFileSync(await (await paperDownload).path());
+  expect(paper.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(paper.equals(readFileSync("public/BSAAP.pdf"))).toBe(true);
+  const summary = await page.evaluate(async () =>
+    (await fetch("./evidence/summary.json")).json(),
+  );
   expect(summary.times.total.n).toBe(300);
 });
 test("WCAG A and AA automated scan with results visible", async ({ page }) => {

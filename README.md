@@ -2,7 +2,7 @@
 
 **Blockchain-Integrated Secure Agent-to-Agent Authentication Protocol**
 
-[Read the paper](public/BSAAP.pdf) · [Edit the LaTeX](BSAAP_Paper.tex) · [Inspect the data](public/evidence) · [Verification](VERIFICATION.md) · [Research history](SRIP_2026_Report.md) · [Publication guidance](PUBLICATION.md)
+[Open the live demo](https://bsaap-gim.vercel.app/#demo) · [Read the paper](public/BSAAP.pdf) · [Edit the LaTeX](BSAAP_Paper.tex) · [Inspect the data](public/evidence) · [Verification](VERIFICATION.md) · [Research history](SRIP_2026_Report.md) · [Publication guidance](PUBLICATION.md)
 
 ![BSAAP home page with a lunar illustration and a six-stage protocol selector](docs/overview.png)
 
@@ -87,6 +87,12 @@ npm run build
 ```
 
 Run `npm run anchor` for a fresh synthetic test or `npm run anchor -- /path/to/bsaap-audit.json` to anchor a downloaded journal locally. The command starts a loopback-only development chain, writes `anchor.json` and stops the node. Verify the recorded commitment with `.venv/bin/python scripts/verify.py anchor.json`. To check an exported journal against independently retained values use `.venv/bin/python scripts/verify.py JOURNAL_FILE PUBLIC_KEY_HEX HEAD_HEX`. A key obtained only from the same file establishes consistency, not identity.
+
+## Deployment and checks
+
+[Live site](https://bsaap-gim.vercel.app/) · [GitHub Actions](https://github.com/karthik-vana/GIM-SRIP-2026/actions/workflows/check.yml)
+
+Vercel builds main on the Hobby plan. The build runs the unit suite, regenerates the summary after checking measured source hashes, type-checks the project and publishes only dist. GitHub Actions runs a separate verification suite including fresh local anchoring, a second implementation of the evidence checks and browser tests. Those checks run in parallel with hosting. Test proposed changes on a branch before merging. After a deployment finishes, compare a clean local build using `python3 scripts/check_site.py` and exercise the hosted interface using `SITE_URL=https://bsaap-gim.vercel.app/ npx playwright test --project=chromium`.
 
 ## Scope and credits
 
