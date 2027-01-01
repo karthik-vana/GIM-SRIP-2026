@@ -105,3 +105,14 @@ venv.bak/
 .vscode/
 *.swp
 *.swo
+
+node_modules/
+test-results/
+playwright-report/
+*.aux
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+/anchor.json
+/BSAAP_Paper.pdf

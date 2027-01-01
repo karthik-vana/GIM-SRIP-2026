@@ -1,0 +1,18 @@
+# Security boundaries
+
+This is an educational research prototype. Do not enroll production identities, execute received messages or use private data. Use TLS and a reviewed authorization system for real services. The library provides an experimental channel with two roles orchestrated in one realm. It is not an A2A, OAuth, DID or X.509 implementation.
+
+## What the code assumes
+
+- The issuer controls enrollment, revocation and the in-memory registry. A key holder is identified by the signed credential and current serial. No human identity, code integrity or model alignment follows.
+- The example binds a single operation to the session. Payload text is opaque data. No executable tool, object-level authorization, content policy or user consent workflow is implemented.
+- The caller is trusted. Only the benchmark should select the snapshot and entry comparators. The demo always uses release checking. Time, Web Crypto, runtime and the event loop belong to the trusted boundary.
+- Strict sequencing permits one outstanding receive per direction. A transport must deliver in order or establish a new session after loss. Closing a session drops key references. Secrets in a compromised process cannot be protected by JavaScript object visibility.
+- Local revocation is synchronous. A release check can occur after transient decryption but before the application receives the value. A downstream action must check authority again. In another process, stale policy replicas and outages require explicit handling.
+- A signed checkpoint covers a count and a head. Verify it against a trusted key and independently retained head. A self-contained export cannot prove completeness, freshness or the operator's identity. Audit rows exclude payloads but disclose times, serials, decisions and session digests. A digest alone cannot reconstruct the participants, scope or message. A dev-chain receipt is a reproducibility fixture.
+
+## Operating the research site
+
+Publish only the built dist directory. The Vercel headers restrict framing, origins and device access. No third-party JavaScript or analytics are required. No request sent by the protocol contains user text. Hosting infrastructure may retain normal web request logs. The examples use native randomness and discard state on reload. Do not deploy the archived FastAPI service.
+
+Report suspected security issues privately through the repository owner's established contact or GitHub private vulnerability reporting when enabled. Do not post personal data, credentials, working secrets or confidential logs in public issues.

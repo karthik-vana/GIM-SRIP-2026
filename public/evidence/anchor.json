@@ -1,0 +1,84 @@
+{
+  "network": "Anvil ephemeral, chain 31337",
+  "proof": {
+    "rows": [
+      [
+        0,
+        1798804036073,
+        "enroll",
+        "292eb19b36fe41ea17844e45081c3d0bfcecf41a9e14fee9",
+        "issued",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      [
+        1,
+        1798804036073,
+        "enroll",
+        "30265eeb76d3d6194db130867b509871eef730ea6d2a7788",
+        "issued",
+        "b3d509db8172c059afac1b0bdf4fd601ebdfdb24b7f72197798e74d947cbddf9"
+      ],
+      [
+        2,
+        1798804036088,
+        "revoke",
+        "292eb19b36fe41ea17844e45081c3d0bfcecf41a9e14fee9",
+        "revoked",
+        "c2658cbd74962f52f5847c0f0a2298866b8f302dd10021e699431dc5a80fb35c"
+      ],
+      [
+        3,
+        1798804036088,
+        "close",
+        "b6ec42c821d1574e6b98cb806fb7d4a87a9f45ee1d787c27feb48104d35bb2b3",
+        "Credential revoked",
+        "9a910564b122586976a8bbe6dbae5f40f415d6ffa4138be80e42d5dbe0d416a8"
+      ]
+    ],
+    "head": "73edcf2bad05c61b28e8f0a051a439865375656dc0dee25f82f8501e1b2ec276",
+    "publicKey": "04bcb1a3b0f998712fa11deb7c52539822eba4459800fcc1db14e8f6b326ca704bcc3ddf8ea03e5f89a2f76adfd941675247472cfee7b6f3313a1098f0acca4eb2",
+    "signature": "ab3957ef154113e13678e8e458910cc1d9578a4735fc3739c548ee6e419c30c11db2061bd4cc9bae770048ed7bf1ef1f7c859bdd6751d3223d71a1f5d4d5021b"
+  },
+  "commitment": "0x7dd5bf20917450b0962e4d167d7a803da798c5624d20b4d21d175b790c510179",
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x5708",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x2f5be467c7744d45717cb4b67f4689720149ba4797f3d42c2546ce6346a6c9d2",
+    "transactionIndex": "0x0",
+    "blockHash": "0xfe8d752623a924e67b9a8c8dc1041aaeaccd16796791b200aa39232bc6adfa6d",
+    "blockNumber": "0x1",
+    "gasUsed": "0x5708",
+    "effectiveGasPrice": "0x77359400",
+    "blobGasPrice": "0x1",
+    "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+    "to": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+    "contractAddress": null,
+    "blockTimestamp": 1798804036
+  },
+  "transaction": {
+    "type": "0x2",
+    "chainId": "0x7a69",
+    "nonce": "0x0",
+    "gas": "0x5708",
+    "maxFeePerGas": "0x77359400",
+    "maxPriorityFeePerGas": "0x3b9aca00",
+    "to": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+    "value": "0x0",
+    "accessList": [],
+    "input": "0x7dd5bf20917450b0962e4d167d7a803da798c5624d20b4d21d175b790c510179",
+    "r": "0x75f83e87c661f56ce3029997fbf6804b13dbba1929f4058a28aab529eda45770",
+    "s": "0x7d0ac837703de6c701ec61aa46932ab429c2a3f212ae54f6130584a4897300c2",
+    "yParity": "0x1",
+    "v": "0x1",
+    "hash": "0x2f5be467c7744d45717cb4b67f4689720149ba4797f3d42c2546ce6346a6c9d2",
+    "blockHash": "0xfe8d752623a924e67b9a8c8dc1041aaeaccd16796791b200aa39232bc6adfa6d",
+    "blockNumber": "0x1",
+    "transactionIndex": "0x0",
+    "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+    "gasPrice": "0x77359400",
+    "blockTimestamp": "0x6b379244"
+  }
+}
