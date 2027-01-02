@@ -23,12 +23,17 @@ body, references = text.split(r'\section*{References}')
 keys = re.findall(r'\\refitem\{([^}]+)\}', references)
 citations = re.findall(r'\[([^]\n]+)\]', body)
 assert len(keys) == len(set(keys)) > 0
-for key in keys:
-    assert any(key in cite for cite in citations), f"Uncited entry {key}"
-for cite in citations:
-    if re.search(r'\b(?:19|20)\d\d\b',cite):
-        for item in re.split(r'(?<=\d), (?=[A-Z][a-z]+ [^.]*?\d{4})', cite):
-            assert any(key in item for key in keys), f"Missing reference {item}"
+year_keys = {c for c in citations if re.search(r'\b(?:19|20)\d\d\b', c)}
+assert set(keys) == year_keys, f"Citation mismatch: {set(keys) ^ year_keys}"
+labels = re.findall(r'\\label\{([^}]+)\}', body)
+assert len(set(labels)) == len(labels)
+for kind, tag in (("figure", "Fig."), ("table", "Tab.")):
+    objects = re.findall(r'\\begin\{' + kind + r'\}(.*?)\\end\{' + kind + r'\}', body, re.S)
+    for obj in objects:
+        assert obj.count(r'\caption{') == obj.count(r'\label{') == 1
+        label = re.search(r'\\label\{([^}]+)\}', obj)[1]
+        assert "[" + tag + r"~\ref{" + label + "}]" in body, f"Missing {kind} callout {label}"
+assert set(labels) == set(re.findall(r'\\ref\{([^}]+)\}', body))
 assert paper.read_bytes().startswith(b"%PDF")
 if options.pack:
     with ZipFile(bundle, "w") as archive:
@@ -56,4 +61,11 @@ with ZipFile(bundle) as archive:
             pdf = folder/main.with_suffix(".pdf")
             rendered = extract(pdf)
             assert rendered == extract(paper) and b"??" not in rendered
+            pages = rendered.decode("utf-8").rstrip("\f").split("\f")
+            assert len(pages) <= 20
+            assert all(page.split()[-1] == str(i) for i, page in enumerate(pages, 1))
+            for kind, tag in (("Figure", "Fig."), ("Table", "Tab.")):
+                captions = re.findall(kind + r" (\d+):", rendered.decode())
+                assert captions == [str(i + 1) for i in range(len(captions))]
+                assert all(f"[{tag} {n}]" in " ".join(rendered.decode().split()) for n in captions)
             print(f"Clean rebuild matched the published download text across {rendered.count(bytes([12]))} pages")

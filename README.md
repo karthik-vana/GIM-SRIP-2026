@@ -32,6 +32,19 @@ A second experiment kept the check at release. We moved the status authority int
 
 Each count is out of 120 attempts for that policy and true state in that run. With 20 ms of added delay, both policies delivered ten revoked requests each. Only the age limit withheld valid traffic in that condition. The slider separately recomputes decisions at other limits using both arms and the same observed times. These calculations use 240 messages per state per run. The experiment does not establish a generally safe age limit.
 
+## What did the replay miss?
+
+The three-target replay showed fewer valid denials at 35 ms without any extra late deliveries. No revoked request with a locally active grant had an observed grant age from 30 ms up to, but excluding, 35 ms. We then enforced both cutoffs in 2,560 new sessions with receive targets from 1 through 80 ms.
+
+| Follow-up | Revoked requests delivered at 30 / 35 ms | Valid requests withheld at 30 / 35 ms |
+|---|---:|---:|
+| A | 78 / 88 | 112 / 93 |
+| B | 76 / 86 | 109 / 95 |
+
+Every count has a denominator of 320 per state, cutoff and run. The longer window admitted ten more revoked requests in each run. The experiment weights all targets and delays equally on one host. These counts cannot predict field rates.
+
+[Design record](docs/AGE-STUDY.md) · [Session records](public/evidence/age) · [Derived observations](public/evidence/age/observations.csv) · [Independent reader](scripts/check_age.py)
+
 ## Run locally
 
 Use Node 24 and npm. The web app needs HTTPS or localhost. It needs no accounts, wallets, secrets, database, model or external APIs.
@@ -84,6 +97,7 @@ python3 -m venv .venv
 npm run evidence
 .venv/bin/python scripts/verify.py
 .venv/bin/python scripts/check_propagation.py
+.venv/bin/python scripts/check_age.py
 .venv/bin/python scripts/data_archive.py
 .venv/bin/python scripts/paper.py --compile
 .venv/bin/python scripts/figures.py
@@ -92,11 +106,13 @@ npx playwright install --with-deps chromium firefox webkit
 npm run e2e
 ```
 
-The clean rebuild check requires latexmk and the Poppler utility pdftotext. It extracts the source archive in a temporary directory and compares all 12 pages of text with the served PDF. The figure builder checks every summary in Python before producing vector charts and tables.
+The clean rebuild check requires latexmk and the Poppler utility pdftotext. It extracts the source archive in a temporary directory and compares all 15 pages of text with the served PDF. The figure builder checks every summary in Python before producing vector charts and tables.
 
 To collect another 480 observations **without replacing any files**, create an empty directory, then run `npm run propagation -- DIRECTORY` followed by `python3 scripts/check_propagation.py DIRECTORY`. Each run uses fresh keys. The control schedule uses a fixed shuffle. Clock measurements vary with host contention.
 
-To replace all measured runs, work in a disposable checkout. The following commands **overwrite the evidence**. Inspect the updated results before interpreting them or updating the narrative. A rerun cannot automatically validate the original conclusions.
+To collect the two 80-target sweeps separately on Linux, create an empty directory and use `node scripts/age-study.ts DIRECTORY` followed by `.venv/bin/python scripts/check_age.py --folder DIRECTORY --write`. The reader also checks the archived [release check](public/evidence/release-check) separately. The original plan, acquisition program and signed session records stay together in the research repository.
+
+To replace the first two experiments and their repeats, work in a disposable checkout. The following commands **overwrite the evidence**. Inspect the updated results before interpreting them or updating the narrative. A rerun cannot automatically validate the original conclusions.
 
 ```sh
 first_run=$(mktemp -d)
@@ -134,7 +150,7 @@ Vercel builds main on the Hobby plan. The build runs the unit suite, regenerates
 
 ## Scope and credits
 
-Karthik Vana and Anup Kumar Maurya, Goa Institute of Management, SRIP 2026. Karthik Vana is the corresponding author. Anup Kumar Maurya supervised the research. The earlier submission was withdrawn. The revised manuscript is unpublished. AI assistance is described in the methods section. Cite as an unpublished manuscript or software revision with the commit ID.
+Karthik Vana, the corresponding author, is pursuing an M.Tech in Computer Science and Engineering (AI & ML) at Avanthi Institute of Engineering & Technology (JNTU-GV), Vizianagaram, Andhra Pradesh, India. Co-author Anup Kumar Maurya of the Goa Institute of Management, Sanquelim, Goa, India, guided the project, which began during SRIP 2026. The earlier submission was withdrawn. The revised manuscript is unpublished. AI assistance is described in the methods section. Cite as an unpublished manuscript or software revision with the commit ID.
 
 The original Python implementation remains in [legacy](legacy) for historical review. Keep it offline. Version 2 replaces its API with a static Vite application and portable protocol library. See [security boundaries](SECURITY.md).
 

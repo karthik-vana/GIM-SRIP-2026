@@ -111,3 +111,77 @@ for run,folder,suffix in zip(propagation,[root,root/'repeat'],['First','Repeat']
         for key in ('late','withheld'):
             numbers[key+word+suffix]=point[key]
 (out/'observations.tex').write_text(''.join(f'\\newcommand{{\\{k}}}{{{v}}}\n' for k,v in numbers.items()))
+
+# A separate analysis of the wider timing grid. Verify every saved signature
+# before typesetting any new claim. Keep the archival 480-session check distinct.
+from check_age import validate as verify_age, release_check
+dense=verify_age()
+rc=release_check()
+numbers=dict(zip(["extraCache","extraBound","extraValid","extraHeld"], rc))
+rows=[]
+for ix,sweep in enumerate(dense):
+    suffix=['A','B'][ix]
+    for label,row in zip(['0 ms','20 ms','50 ms','Outage','All'],sweep['cells'], strict=True):
+        a,b,c,d=row
+        rows.append([suffix if label=='0 ms' else '',label,a,b,f'{b-a:+d}' if a!=b else '0',
+                     c,d,f'{d-c:+d}' if c!=d else '0'])
+    for key, v in zip(['sLate','lLate','sHeld','lHeld'],sweep['cells'][-1]):
+        numbers[key+suffix]=v
+    a,b,c,d=sweep['cells'][-1]
+    numbers['lateGain'+suffix]=b-a
+    numbers['heldDrop'+suffix]=c-d
+    for key, v in zip(['oldRev','oldValid'],sweep['band']):
+        numbers[key+suffix]=v
+    with (root/'age'/'observations.csv').open() as f:
+        over = [int(r['check_us'])-1000*int(r['target_ms']) for r in csv.DictReader(f) if int(r['seed'])==[1729,2027][ix]]
+        numbers['denseMax'+suffix]=f'{max(over)/1000:.3f}'
+    for key,v in zip(['denseMedian','denseTail'],sweep['slippage']):
+        numbers[key+suffix]=f'{v:.3f}'
+for i,n in enumerate(['One','Four','Sixteen','SixtyFour']):
+    numbers['repeatRate'+n]=f"{repeat_data['batches'][i]['rate']['p50']:.3f}"
+# The two outage observations discussed in the text. Recheck their
+# conditions before describing the effect of a shorter window.
+with (root / "age" / "observations.csv").open() as source:
+    example = [r for r in csv.DictReader(source)
+               if (r["seed"], r["lag_ms"], r["target_ms"], r["limit_ms"])
+               == ("1729", "-1", "31", "35")]
+assert len(example) == 2 and {r["revoked"] for r in example} == {"0", "1"}
+for r in example:
+    assert r["version"] == "0" and r["outcome"] == "delivered"
+    assert 30000 <= int(r["age_us"]) < 35000
+    name = "validExample" if r["revoked"] == "0" else "revokedExample"
+    numbers[name] = f"{int(r['age_us'])/1000:.3f}"
+assert numbers["lateGainA"] == numbers["lateGainB"] > 0
+assert min(numbers["heldDropA"], numbers["heldDropB"]) > 0
+(out/'age.tex').write_text(table(rows[:5])+'\\midrule\n'+table(rows[5:]))
+(out/'followup.tex').write_text(''.join(f'\\newcommand{{\\{k}}}{{{v}}}\n' for k,v in numbers.items()))
+
+# Display all the stale active ages in each design, including the originally
+# unsampled interval. Fixed bin widths are in ms. Only observations for
+# revoked senders with an active local snapshot can change late delivery.
+with open(root/'age'/'observations.csv') as f:
+    newrows=list(csv.DictReader(f))
+fig,axes=plt.subplots(1,2,figsize=(5.5,2.44),layout='constrained')
+for ax,label,folder,seed,result in zip(axes,['A','B'],[root,root/'repeat'],[1729,2027],dense):
+    with open(folder/'propagation.csv') as f:
+        active=[(int(r['check_us'])-int(r['issued_us']))/1000 for r in csv.DictReader(f)
+                if r['truth']=='revoked' and int(r['version'])==0]
+    extended=[int(r['age_us'])/1000 for r in newrows if int(r['seed'])==seed and r['revoked']=='1'
+              and r['observed_revoked']=='0']
+    assert sum(30<=age<35 for age in active)==0
+    assert sum(30<=age<35 for age in extended)==result['band'][0]
+    bins=list(range(0,95,5))
+    assert max(active+extended)<bins[-1]
+    ax.axvspan(30,35,facecolor='#e7caa2',alpha=.72,lw=0)
+    for series,mark,col,denom,desc in [(active,'o',blue,240,'Three targets'),(extended,'s',red,640,'80 targets')]:
+        values=[sum(l<=v<l+5 for v in series)/denom*100 for l in bins[:-1]]
+        ax.plot([l+2.5 for l in bins[:-1]],values,marker=mark,ms=3.3,lw=.9,color=col,
+                label=desc,mfc='white',markeredgewidth=.8)
+    ax.set(xlim=(0,90),xticks=[0,15,30,45,60,75,90],ylim=(-1,28),yticks=range(0,26,5),
+           xlabel='Age of active status (ms)')
+    ax.set_title(label+'   Run '+str(1 if seed==1729 else 2),loc='left',fontsize=9,weight='bold')
+    ax.grid(axis='y',alpha=.18)
+axes[0].set_ylabel('Share of revoked trials (%)')
+axes[0].legend(loc='upper right',fontsize=7,frameon=False)
+fig.savefig(out/'ages.pdf')
+plt.close(fig)

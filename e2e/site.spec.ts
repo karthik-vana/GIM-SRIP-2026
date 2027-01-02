@@ -135,6 +135,23 @@ test("both status runs, all delay filters and downloadable observations", async 
     }
   }
   await page.locator("#sensitivity summary").click();
+  const followup = JSON.parse(
+    readFileSync("public/evidence/age/summary.json", "utf8"),
+  );
+  const [a, b] = followup.map(
+    (run: { cells: number[][] }) => run.cells.at(-1)!,
+  );
+  expect(a[1] - a[0]).toBe(b[1] - b[0]);
+  await expect(page.locator("#followup")).toContainText(
+    `let through ${a[1] - a[0]} more of the 320 requests from revoked senders in each run`,
+  );
+  await expect(page.locator("#followup")).toContainText(
+    `withheld ${a[2] - a[3]} fewer in the first run and ${b[2] - b[3]} fewer in the second`,
+  );
+  await expect(page.locator("#followup a")).toHaveAttribute(
+    "href",
+    "./BSAAP.pdf#page=12",
+  );
   const input = page.locator("#cutoff");
   for (const [index, data] of recorded.entries()) {
     await page.locator("#sample").selectOption({ index });

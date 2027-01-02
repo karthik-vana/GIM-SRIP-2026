@@ -45,3 +45,7 @@ The follow-up separates the operator event from local visibility. A child proces
 Both runs gave 60 late deliveries out of 120 for retained status and 30 out of 120 with a 30 ms expiry. Expiry also withheld 51 and 50 valid requests out of 120. The runs share the same host and timing grid. A 35 ms cutoff improved the valid-request count in an offline recalculation, with no change in late deliveries. The trial schedule left a gap in the observed ages. No field recommendation follows. See the [data dictionary](docs/DATA.md) for denominators and time origins.
 
 A practical extension would randomize the timing of arrival across separate hosts, measure clock uncertainty and observe downstream action and recovery. External witnesses could test checkpoint durability without putting participant data on a public ledger.
+
+## Testing the apparent 35 ms advantage
+
+After the replay, we recorded a [follow-up plan](docs/AGE-STUDY.md) and tested both limits on fresh sessions over 80 targets. In each of two runs the longer window allowed ten additional deliveries per 320 revoked requests. It also withheld 19 and 14 fewer messages per 320 valid requests. The [measurements](public/evidence/age) include signed evidence and a derived CSV. This counterexample shows why checking only three target times can miss a cost. The enforced policies ran on separate sessions. Recalculations on the same observations are reported separately.
