@@ -13,6 +13,7 @@ root = Path("public/evidence")
 archive = Path("public/BSAAP-data.zip")
 members = {p.relative_to(root).as_posix():p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
 members["DATA.md"] = Path("docs/DATA.md").read_bytes()
+members["AGE-STUDY.md"] = Path("docs/AGE-STUDY.md").read_bytes()
 members["SHA256SUMS"] = "".join(f"{sha256(data).hexdigest()}  {name}\n" for name,data in members.items()).encode()
 if args.pack:
     with ZipFile(archive, "w") as z:

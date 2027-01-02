@@ -34,4 +34,15 @@ Each propagation-run.json contains acquisition times, software, source fingerpri
 
 ## Verification
 
-Use sha256sum -c SHA256SUMS in the extracted data ZIP. This detects changes relative to the manifest. It does not authenticate the source. The CSV files record observations, not the individual signed notices or private keys. The benchmark verifies signatures during execution. The independent checker validates consistency afterward. See https://github.com/karthik-vana/GIM-SRIP-2026 for code, tests, the manuscript and instructions to repeat the measurements.
+Use sha256sum -c SHA256SUMS in the extracted data ZIP. This detects changes relative to the manifest. It does not authenticate the source. The original three-target CSVs contain observations. No private keys are included. The benchmark verifies signatures during execution. The independent checker validates consistency afterward. See https://github.com/karthik-vana/GIM-SRIP-2026 for code, tests, the manuscript and instructions to repeat the measurements.
+
+
+## Separate reproduction and follow-up
+
+The release-check directory contains the previously archived 480-session software reproduction. Its times, outcomes and source hashes are checked separately from the original comparison. It is excluded from the two-run replay.
+
+The age directory records a prospective follow-up with more arrival times. AGE-STUDY.md gives the design and endpoints. The two manifest files age-1729.json and age-2027.json describe runs A and B and identify the signing keys, datasets, program sources, seeds and plan by digest. The compressed JSON Lines files have one session per line in execution order. Each includes a signed status notice and signed local journal checkpoint. Fields under trial record the experimental assignment. The origin and at fields use host monotonic microseconds. The first field is null if no post-decision statement was visible. The signature covers session, serial, version, issue time and revoked flag under a protocol label. Application and observation times are controller measurements.
+
+The independent reader derives observations.csv from these records. Its columns include seed, target_ms, lag_ms, revoked (true state, 1 for revoked), limit_ms, check_us (relative to the decision), age_us (check minus signed issue time), version, observed_revoked (the verified local flag) and outcome. Rows are ordered by run and then actual trial order. No rows are dropped. The per-run summary matrix contains one row per condition in the order 0, 20, 50, outage and total. Its columns count revoked deliveries at 30 and 35 ms, then valid denials at 30 and 35 ms. Each total is out of 320, each condition out of 80. The band field counts locally active statements aged 30 to under 35 ms for revoked and valid senders respectively, pooling both arms. Each of those counts is out of 640. Slippage is the median and 95th percentile delay beyond the target in milliseconds.
+
+From the repository root, run python scripts/check_age.py to verify both follow-up runs and the three-target release check. To acquire new data separately, create an empty folder called fresh-age. Run node scripts/age-study.ts fresh-age then python scripts/check_age.py --folder fresh-age --write. These commands use Node 24, Linux, Python 3.12 and the packages in paper/requirements.txt. Preserve the old files for comparison.

@@ -1,0 +1,19 @@
+{
+  "seed": 2027,
+  "key": "04953a2d99cf0d06633b659a179ea40594ae4bd479b2e00739b229797714d2da418edef205549969e886df88c3da5dee00ba8dc82cb531ca5a29b43f7ddf43820c",
+  "started": "2027-01-02T04:08:44.015Z",
+  "finished": "2027-01-02T04:09:43.854Z",
+  "node": "v24.22.3",
+  "platform": "linux",
+  "sha256": "9e27b4fa5d4d0d3825d91a02b9028f56fbd29754f39b050abcd6e30086ce1379",
+  "count": 1280,
+  "sources": {
+    "src/audit.ts": "3dfecad6052674bdc358e6cccf25dbc4dc2bf7598aaf25f02b8a2bec1c812a06",
+    "src/crypto.ts": "7f452b1746ba87ec17f691df7cbfc078d80034c2eb119891e3d4b333cd53deed",
+    "src/protocol.ts": "19df75c489dd36c7f441b81ae967ec099c7d68f6559193e7374420411083d9ea",
+    "src/status.ts": "eb09a368b66a392739ff5bcc0758ad5fddfd90bf393538d86505fe056fa50265",
+    "scripts/status-authority.ts": "92d2cf7e09c2a08df653dc6e7431db810d416a42deb07f24dbb080f666c99b34",
+    "scripts/age-study.ts": "2feb0298b92c5906a6e83699f96250b12c454005ced82f73bea183d5648bdfca",
+    "docs/AGE-STUDY.md": "50476e32a104f3b1665b5dbc1f1e26ae527d445aafd1b299d92dd61b82046f00"
+  }
+}
